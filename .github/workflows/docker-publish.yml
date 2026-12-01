@@ -53,7 +53,6 @@ jobs:
             NEXT_PUBLIC_BACKEND_URL=
             NEXT_PUBLIC_DISABLE_SIGNUP=true
             NEXT_PUBLIC_CLOUD=false
-            NEXT_PUBLIC_DEPLOYMENT=selfhost
             NEXT_PUBLIC_LITE_DASHBOARD=false
             NEXT_PUBLIC_SOURCE_URL=${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
           cache-from: type=gha,scope=selfhost-client
@@ -113,7 +112,6 @@ jobs:
             NEXT_PUBLIC_BACKEND_URL=
             NEXT_PUBLIC_DISABLE_SIGNUP=true
             NEXT_PUBLIC_CLOUD=false
-            NEXT_PUBLIC_DEPLOYMENT=selfhost
             NEXT_PUBLIC_LITE_DASHBOARD=false
             NEXT_PUBLIC_SOURCE_URL=${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
           cache-from: |

@@ -29,7 +29,6 @@ import { CommandPaletteTrigger } from "../../../../components/command-palette/Co
 import { Sidebar as SidebarComponents } from "../../../../components/sidebar/Sidebar";
 import { SiteSettings } from "../../../../components/SiteSettings/SiteSettings";
 import { useAppEnv } from "../../../../hooks/useIsProduction";
-import { DEPLOYMENT, IS_CLOUD } from "../../../../lib/const";
 import { getSiteRouteContext } from "../../../../lib/siteRoute";
 import { useStripeSubscription } from "../../../../lib/subscription/useStripeSubscription";
 import { useEmbedPageOptions } from "../../utils";
@@ -87,28 +86,24 @@ function SidebarContent() {
           />
         </div>
         <SidebarComponents.SectionHeader>{t("Traffic")}</SidebarComponents.SectionHeader>
-        {(IS_CLOUD || DEPLOYMENT) && (
-          <SidebarComponents.Item
-            label={t("Pages")}
-            active={isActiveTab("pages")}
-            href={getTabPath("pages")}
-            icon={<File className="w-4 h-4" />}
-          />
-        )}
+        <SidebarComponents.Item
+          label={t("Pages")}
+          active={isActiveTab("pages")}
+          href={getTabPath("pages")}
+          icon={<File className="w-4 h-4" />}
+        />
         <SidebarComponents.Item
           label={t("Globe")}
           active={isActiveTab("globe")}
           href={getTabPath("globe")}
           icon={<Globe2 className="w-4 h-4" />}
         />
-        {(IS_CLOUD || DEPLOYMENT) && (
-          <SidebarComponents.Item
-            label={t("Bots")}
-            active={isActiveTab("bots")}
-            href={getTabPath("bots")}
-            icon={<Bot className="w-4 h-4" />}
-          />
-        )}
+        <SidebarComponents.Item
+          label={t("Bots")}
+          active={isActiveTab("bots")}
+          href={getTabPath("bots")}
+          icon={<Bot className="w-4 h-4" />}
+        />
         <SidebarComponents.SectionHeader>{t("Behavior")}</SidebarComponents.SectionHeader>
         <SidebarComponents.Item
           label={t("Sessions")}
@@ -189,7 +184,7 @@ function SidebarContent() {
           href={getTabPath("errors")}
           icon={<AlertTriangle className="w-4 h-4" />}
         />
-        {(IS_CLOUD || DEPLOYMENT) && !isMobileSite && (
+        {!isMobileSite && (
           <SidebarComponents.Item
             label={t("Performance")}
             active={isActiveTab("performance")}
@@ -197,13 +192,8 @@ function SidebarContent() {
             icon={<Gauge className="w-4 h-4" />}
           />
         )}
-        {/* API Playground is desktop-only, and it and Dashboards have no private-link route, so the header
-            hides with whatever is left: Query, else API Playground on desktop, else nothing */}
-        {(IS_CLOUD || DEPLOYMENT || !privateKey) && (
-          <div className={IS_CLOUD || DEPLOYMENT ? undefined : "hidden md:block"}>
-            <SidebarComponents.SectionHeader>{t("Explore")}</SidebarComponents.SectionHeader>
-          </div>
-        )}
+        {/* Query shows everywhere, so the header always has something under it */}
+        <SidebarComponents.SectionHeader>{t("Explore")}</SidebarComponents.SectionHeader>
         {!privateKey && (
           <div className="hidden md:block">
             <SidebarComponents.Item
@@ -214,23 +204,19 @@ function SidebarContent() {
             />
           </div>
         )}
-        {(IS_CLOUD || DEPLOYMENT) && (
-          <>
-            <SidebarComponents.Item
-              label={t("Query")}
-              active={isActiveTab("query")}
-              href={getTabPath("query")}
-              icon={<Database className="w-4 h-4" />}
-            />
-            {!privateKey && (
-              <SidebarComponents.Item
-                label={t("Dashboards")}
-                active={isActiveTab("dashboards")}
-                href={getTabPath("dashboards")}
-                icon={<LayoutGrid className="w-4 h-4" />}
-              />
-            )}
-          </>
+        <SidebarComponents.Item
+          label={t("Query")}
+          active={isActiveTab("query")}
+          href={getTabPath("query")}
+          icon={<Database className="w-4 h-4" />}
+        />
+        {!privateKey && (
+          <SidebarComponents.Item
+            label={t("Dashboards")}
+            active={isActiveTab("dashboards")}
+            href={getTabPath("dashboards")}
+            icon={<LayoutGrid className="w-4 h-4" />}
+          />
         )}
         {/* <SidebarComponents.Item
           label="Reports"
@@ -244,12 +230,15 @@ function SidebarContent() {
             <SiteSettings
               siteId={site?.siteId ?? 0}
               trigger={
-                <div className="px-3 py-2 rounded-lg transition-colors w-full text-neutral-700 hover:text-neutral-900 hover:bg-neutral-150 dark:text-neutral-200 dark:hover:text-white dark:hover:bg-neutral-800/50 cursor-pointer">
-                  <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="px-3 py-2 rounded-lg transition-colors w-full text-left text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:text-white dark:hover:bg-neutral-800/50 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-950 dark:focus-visible:ring-neutral-300"
+                >
+                  <span className="flex items-center gap-2">
                     <Settings className="h-4 w-4" />
                     <span className="text-sm">{t("Site Settings")}</span>
-                  </div>
-                </div>
+                  </span>
+                </button>
               }
             />
           </>

@@ -132,6 +132,7 @@ import {
 import { connectGSC, disconnectGSC, getGSCData, getGSCStatus, gscCallback, selectGSCProperty } from "./gsc/index.js";
 import { updateMemberSiteAccess } from "./memberAccess/index.js";
 import { listTeams, createTeam, updateTeam, deleteTeam } from "./teams/index.js";
+import { signDpa } from "./dpa/signDpa.js";
 import {
   deleteSessionReplay,
   getSessionReplayEvents,
@@ -175,6 +176,7 @@ import {
   getSubscription,
   handleWebhook,
   previewSubscriptionUpdate,
+  retryPayment,
   submitCancellationFeedback,
   updateSubscription,
 } from "./stripe/index.js";
@@ -192,6 +194,7 @@ import {
   unsubscribeMarketing,
   updateAccountSettings,
 } from "./user/index.js";
+import { exportEvents, getExportEventsCount } from "./analytics/exportEvents.js";
 import { createDashboardCache } from "./analytics/utils/dashboardCache.js";
 import { filterParamError } from "./analytics/utils/getFilterStatement.js";
 import { validateHttpTimeParams } from "./analytics/utils/query-validation.js";
@@ -320,6 +323,12 @@ const publicSegmentsRead = publicSite("segments:read");
 // one query per card), and /generate spends OpenRouter credit. Cap per user.
 const customQueryRateLimit = { max: 60, timeWindow: "1 minute" };
 const generateQueryRateLimit = { max: 20, timeWindow: "1 minute" };
+// Each export streams up to EXPORT_MAX_ROWS rows; a few per minute covers a
+// script walking month by month.
+const exportRateLimit = { max: 10, timeWindow: "1 minute" };
+// The count scans the same range as the export; the settings tab asks once per
+// range change.
+const exportCountRateLimit = { max: 30, timeWindow: "1 minute" };
 // The inline goal form asks for a preview as the pattern is typed (debounced).
 const goalPreviewRateLimit = { max: 60, timeWindow: "1 minute" };
 const withRateLimit = <T extends { preHandler: unknown; config?: object }>(
@@ -461,6 +470,13 @@ async function analyticsRoutes(fastify: FastifyInstance) {
   fastify.get("/sites/:siteId/bots/by-dimension", publicAnalyticsRead, getBotDimension);
   fastify.get("/sites/:siteId/bots/ai-summary", publicAnalyticsRead, getBotAiSummary);
   fastify.get("/sites/:siteId/export/pdf", site("analytics:read"), generatePdfReport);
+  // Raw event export. Not open to public-site or private-link visitors.
+  fastify.get("/sites/:siteId/export/events", withRateLimit(site("events:read"), exportRateLimit), exportEvents);
+  fastify.get(
+    "/sites/:siteId/export/events/count",
+    withRateLimit(site("events:read"), exportCountRateLimit),
+    getExportEventsCount
+  );
 }
 
 async function sessionReplayRoutes(fastify: FastifyInstance) {
@@ -525,12 +541,18 @@ async function organizationsRoutes(fastify: FastifyInstance) {
   fastify.post("/organizations/:organizationId/site-cards", org("analytics:read"), getSiteCards);
   fastify.post("/organizations/:organizationId/sites", org("sites:create"), addSite);
   // Landing-page domain input: creates an owner-less site reachable only by
-  // its private link key. Public, so cap creations per IP.
-  fastify.post(
-    "/sites/unclaimed",
-    { ...unclaimedSiteRouteOptions, config: { ...unclaimedSiteRouteOptions.config, access: "public" as RouteAccess } },
-    createUnclaimedSite
-  );
+  // its private link key. Public, so cap creations per IP. Cloud only: on a
+  // self-hosted install it would let anyone without an account create sites.
+  if (IS_CLOUD) {
+    fastify.post(
+      "/sites/unclaimed",
+      {
+        ...unclaimedSiteRouteOptions,
+        config: { ...unclaimedSiteRouteOptions.config, access: "public" as RouteAccess },
+      },
+      createUnclaimedSite
+    );
+  }
   fastify.post(
     "/sites/:siteId/claim",
     { ...authenticated({ resource: "sites", action: "write" }), bodyLimit: 1024 },
@@ -542,6 +564,17 @@ async function organizationsRoutes(fastify: FastifyInstance) {
 
   // Member site access management (admin/owner only)
   fastify.put("/organizations/:organizationId/members/:memberId/sites", org("members:manage"), updateMemberSiteAccess);
+
+  // Data Processing Agreement: a countersigned agreement with Rybbit Cloud, so self-hosted has none.
+  if (IS_CLOUD) {
+    const dpa = org("dpa:manage");
+    fastify.post(
+      "/organizations/:organizationId/dpa",
+      // Each signature launches a browser to print the PDF.
+      { ...dpa, bodyLimit: 16 * 1024, config: { ...dpa.config, rateLimit: { max: 10, timeWindow: "1 hour" } } },
+      signDpa
+    );
+  }
 }
 
 async function teamsRoutes(fastify: FastifyInstance) {
@@ -622,6 +655,7 @@ async function stripeAdminRoutes(fastify: FastifyInstance) {
     // Stripe Routes
     fastify.post("/stripe/create-checkout-session", authenticated("deny-scoped"), createCheckoutSession);
     fastify.post("/stripe/create-portal-session", authenticated("deny-scoped"), createPortalSession);
+    fastify.post("/stripe/retry-payment", authenticated("deny-scoped"), retryPayment);
     fastify.post("/stripe/preview-subscription-update", authenticated("deny-scoped"), previewSubscriptionUpdate);
     fastify.post("/stripe/update-subscription", authenticated("deny-scoped"), updateSubscription);
     fastify.get("/stripe/subscription", authenticated("deny-scoped"), getSubscription);

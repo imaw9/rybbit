@@ -1,7 +1,7 @@
 services:
   caddy:
     profiles: ["with-webserver"]
-    image: caddy:2.10.0
+    image: caddy:2.11.9
     container_name: caddy
     restart: unless-stopped
     ports:
@@ -136,7 +136,6 @@ services:
       - DISABLE_TELEMETRY=${DISABLE_TELEMETRY}
       - MAPBOX_TOKEN=${MAPBOX_TOKEN}
       - CLUSTER_WORKERS=${CLUSTER_WORKERS:-4}
-      - DEPLOYMENT=${DEPLOYMENT}
       - LITE_DASHBOARD=${LITE_DASHBOARD}
       - DASHBOARD_CACHE_TTL_SECONDS=${DASHBOARD_CACHE_TTL_SECONDS:-30}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
@@ -170,7 +169,6 @@ services:
       args:
         NEXT_PUBLIC_BACKEND_URL: ${BASE_URL}
         NEXT_PUBLIC_DISABLE_SIGNUP: ${DISABLE_SIGNUP}
-        NEXT_PUBLIC_DEPLOYMENT: ${DEPLOYMENT}
         NEXT_PUBLIC_LITE_DASHBOARD: ${LITE_DASHBOARD}
     ports:
       - "${HOST_CLIENT_PORT:-127.0.0.1:3002:3002}"
@@ -178,7 +176,6 @@ services:
       - NODE_ENV=production
       - NEXT_PUBLIC_BACKEND_URL=${BASE_URL}
       - NEXT_PUBLIC_DISABLE_SIGNUP=${DISABLE_SIGNUP}
-      - NEXT_PUBLIC_DEPLOYMENT=${DEPLOYMENT}
       - NEXT_PUBLIC_LITE_DASHBOARD=${LITE_DASHBOARD}
     depends_on:
       - backend

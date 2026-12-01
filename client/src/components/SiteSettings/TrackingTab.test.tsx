@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SiteResponse } from "@/api/admin/endpoints";
 
 const mocks = vi.hoisted(() => ({
-  deployment: "",
   updateSiteConfig: vi.fn(),
   refetch: vi.fn(),
 }));
@@ -14,9 +13,6 @@ vi.mock("next-intl", () => ({ useExtracted: () => (message: string) => message }
 vi.mock("@/lib/const", async importOriginal => ({
   ...(await importOriginal<typeof import("@/lib/const")>()),
   IS_CLOUD: false,
-  get DEPLOYMENT() {
-    return mocks.deployment;
-  },
 }));
 vi.mock("@/api/admin/endpoints", () => ({ updateSiteConfig: mocks.updateSiteConfig }));
 vi.mock("@/api/admin/hooks/useSites", () => ({ useGetSitesFromOrg: () => ({ refetch: mocks.refetch }) }));
@@ -37,7 +33,6 @@ function renderTracking(overrides: Partial<SiteResponse> = {}, disabled = false)
 }
 
 beforeEach(() => {
-  mocks.deployment = "";
   vi.clearAllMocks();
   mocks.updateSiteConfig.mockResolvedValue({ success: true });
 });
@@ -45,7 +40,6 @@ afterEach(cleanup);
 
 describe("Self-hosted Web Vitals", () => {
   it("lets a web site enable performance collection without a cloud subscription", async () => {
-    mocks.deployment = "selfhost";
     renderTracking({ webVitals: false });
 
     const toggle = screen.getByRole("switch", { name: "Web Vitals" });
@@ -56,7 +50,6 @@ describe("Self-hosted Web Vitals", () => {
   });
 
   it("keeps browser performance collection unavailable for mobile sites", () => {
-    mocks.deployment = "selfhost";
     renderTracking({ type: "mobile" });
 
     expect(screen.queryByRole("switch", { name: "Web Vitals" })).toBeNull();

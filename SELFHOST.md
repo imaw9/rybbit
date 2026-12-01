@@ -11,8 +11,7 @@ Dashboards in the sidebar and command palette. Web Vitals can also be configured
 when creating or editing a web site. Mobile sites continue to hide browser
 performance settings.
 
-The build sets `NEXT_PUBLIC_DEPLOYMENT=selfhost` and
-`NEXT_PUBLIC_CLOUD=false`. Cloud authentication, billing and subscription rules
+The build sets `NEXT_PUBLIC_CLOUD=false`. Cloud authentication, billing and subscription rules
 remain unchanged. The backend continues to enforce authentication and site
 access. Navigation does not enable collection: turn Web Vitals on in the site's
 Tracking settings to collect browser performance data.
@@ -87,6 +86,7 @@ workflow. The image also carries source and revision metadata. Keep this source
 and its build instructions available to users of the modified version.
 
 When updating from upstream, review the navigation changes, run the checks, and
-build a new image before replacing an existing deployment. The fork's `master`
-branch can contain unreleased upstream changes; compatibility with an older
-backend must be checked before deployment.
+build a new image before replacing an existing deployment. Use a backend from
+the same upstream release series as the client. For example, the 2.10 client
+needs a 2.10-compatible backend for raw event export. If an upstream release
+image is unavailable, build the backend from the same source revision.

@@ -8,7 +8,6 @@ import { CommandPaletteTrigger } from "./CommandPaletteTrigger";
 import { usePaletteOverlay } from "./store";
 
 const mocks = vi.hoisted(() => ({
-  deployment: "",
   pathname: "/12/main",
   signedIn: true,
   push: vi.fn(),
@@ -18,9 +17,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/const", async importOriginal => ({
   ...(await importOriginal<typeof import("@/lib/const")>()),
   IS_CLOUD: false,
-  get DEPLOYMENT() {
-    return mocks.deployment;
-  },
 }));
 
 vi.mock("next-intl", () => ({
@@ -138,7 +134,6 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  mocks.deployment = "";
   mocks.pathname = "/12/main";
   mocks.signedIn = true;
   vi.stubGlobal(
@@ -175,8 +170,7 @@ afterEach(() => {
 });
 
 describe("CommandPalette", () => {
-  it("opens analytics pages from a configured self-hosted build", async () => {
-    mocks.deployment = "selfhost";
+  it("opens analytics pages in a self-hosted build", async () => {
     render(<CommandPalette />);
     const dialog = await openPalette();
     const names = optionNames(dialog);
@@ -223,9 +217,7 @@ describe("CommandPalette", () => {
 
     expect(names).toContain("Sessions, rybbit.com");
     expect(names).toContain("Main, rybbit.com, Current");
-    // Cloud-only sections stay hidden on a self-hosted build, as in the sidebar.
-    expect(names).not.toContain("Pages, rybbit.com");
-    expect(names).not.toContain("Query, rybbit.com");
+    expect(names).toContain("Query, rybbit.com");
     // The open site is not offered as a site to switch to.
     expect(names).toContain("Docs, docs.rybbit.com, Switch site");
     expect(names.some(name => name?.startsWith("rybbit.com"))).toBe(false);
