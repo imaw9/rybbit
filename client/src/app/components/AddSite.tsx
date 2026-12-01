@@ -12,7 +12,6 @@ import { Badge } from "../../components/ui/badge";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -24,7 +23,7 @@ import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { Switch } from "../../components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/tooltip";
 import { authClient } from "../../lib/auth";
-import { DEPLOYMENT, IS_CLOUD } from "../../lib/const";
+import { IS_CLOUD } from "../../lib/const";
 import { resetStore, useStore } from "../../lib/store";
 import { planIncludesReplay } from "../../lib/subscription/planUtils";
 import { useStripeSubscription } from "../../lib/subscription/useStripeSubscription";
@@ -143,7 +142,7 @@ export function AddSite({
       description: t("Track Core Web Vitals metrics (LCP, CLS, INP, FCP, TTFB)"),
       badge: <Badge variant="success">Standard</Badge>,
       disabled: standardFeaturesDisabled,
-      hidden: isMobile || !(IS_CLOUD || DEPLOYMENT),
+      hidden: isMobile,
     },
     {
       key: "trackSpaNavigation",
@@ -373,15 +372,12 @@ export function AddSite({
             </Button>
           )}
         </DialogTrigger>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AppWindow className="h-6 w-6" />
               {t("Add Site")}
             </DialogTitle>
-            <DialogDescription>
-              {t("Track analytics for a new website or React Native app in your organization")}
-            </DialogDescription>
           </DialogHeader>
 
           {/* A real form, so Enter in the domain or name field submits */}
