@@ -43,9 +43,15 @@ property. The integration requests read-only Search Console access. Each site
 has its own connection; organization and site permissions still control who can
 connect it and read its search data.
 
-The image uses same-origin API requests and disables public signup in the
-client. Keep `DISABLE_SIGNUP=true` on the backend as well. Use the official
-backend image; this workflow only publishes the modified client.
+The image uses same-origin API requests. The backend controls registration.
+Allow signup for initial account creation only. Once the administrator exists,
+set `DISABLE_SIGNUP=true` in the backend environment and recreate the backend.
+The login page shows the signup link only when the server explicitly allows it.
+
+A dashboard behind an access gateway can use a separate public collector.
+Use the site's assigned collector host in the installation snippet. Check that
+`/api/script.js?siteId=<id>` returns JavaScript and `/api/site/tracking-config/<id>`
+returns JSON there. Keep dashboard and management routes private.
 
 ## Build and publish
 
@@ -78,6 +84,35 @@ gh workflow run docker-publish.yml --repo imaw9/rybbit --ref <branch-name>
 
 Publishing does not update the running server. Deploy a reviewed image revision
 or digest explicitly, and retain the previous image reference for rollback.
+
+## Updating an existing installation
+
+By default Compose uses the fork's `selfhost` client and the official backend
+built at `b312e74`. For production, set `CLIENT_IMAGE` and `BACKEND_IMAGE` to
+full image references, preferably immutable registry digests. Verify that both
+images match the reviewed source revisions. An explicit legacy `IMAGE_TAG` still
+selects the upstream pair unless a service has its own image override. Remove
+that variable to switch to the fork.
+
+On a running installation managed from a Git checkout, run `./update.sh`.
+The script requires a clean tracked tree and fast-forwards the checkout. With
+no overrides it requests the client tagged with the full checkout SHA. Wait
+for publishing to finish first. For a docs-only commit without an image, pin
+the last validated client explicitly or publish manually from master.
+
+The script checks Compose configuration, pulls both images and waits up to
+180 seconds for the application health checks. A failed start triggers a
+retry with the previous local image IDs and a nonzero exit status. Review
+`docker compose ps` and the application logs before retrying. Restore the
+previous pins in your deployment configuration after a rollback. The script
+does not revert Git, environment changes or database migrations. Check
+backups and migration compatibility before upgrading. Review and apply
+database, Redis and proxy updates separately.
+
+For a managed Compose deployment, update the two image references in its
+control plane. Keep the existing volumes, networks, proxy and environment.
+Record both prior digests for rollback. Check the backend health, login page
+and public collector after deployment.
 
 ## Corresponding source and upgrades
 

@@ -3,7 +3,7 @@
 import { AuthButton } from "@/components/auth/AuthButton";
 import { AuthError } from "@/components/auth/AuthError";
 import { AuthInput } from "@/components/auth/AuthInput";
-import { SocialButtons } from "@/components/auth/SocialButtons";
+import { SocialButtons, useOidcSignInError } from "@/components/auth/SocialButtons";
 import { Turnstile } from "@/components/auth/Turnstile";
 import { useExtracted } from "next-intl";
 import Link from "next/link";
@@ -21,13 +21,15 @@ function LoginPage() {
   const searchParams = useSearchParams();
   const requestedReturn = searchParams.get("returnTo") ?? "";
   const returnTo = /^\/\d+\/[a-f0-9]{12}\?claim=1$/i.test(requestedReturn) ? requestedReturn : "/";
-  const { configs, isLoading: isLoadingConfigs } = useConfigs();
+  const { configs } = useConfigs();
   useSetPageTitle("Login");
   const t = useExtracted();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>();
+  // Shown until the user tries again, which sets error.
+  const oidcError = useOidcSignInError();
   const [turnstileToken, setTurnstileToken] = useState<string>("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,7 +70,7 @@ function LoginPage() {
       }
 
       if (error) {
-        setError(error.message);
+        setError(error.message || t("An error occurred during login"));
       }
     } catch (error) {
       setError(String(error));
@@ -140,11 +142,11 @@ function LoginPage() {
                   {t("Login")}
                 </AuthButton>
 
-                <AuthError error={error} title={t("Error Logging In")} />
+                <AuthError error={error ?? oidcError} title={t("Error Logging In")} />
               </div>
             </form>
 
-            {(!configs?.disableSignup || !isLoadingConfigs) && (
+            {configs?.disableSignup === false && (
               <div className="text-center text-sm">
                 {t("Don't have an account?")}{" "}
                 <Link

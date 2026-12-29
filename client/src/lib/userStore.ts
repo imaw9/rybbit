@@ -14,9 +14,11 @@ export const userStore = create<{
   setIsPending: isPending => set({ isPending }),
 }));
 
-authClient.getSession().then(({ data: session }) => {
-  userStore.setState({
-    user: session?.user,
-    isPending: false,
+if (typeof window !== "undefined") {
+  authClient.getSession().then(({ data: session }) => {
+    userStore.setState({
+      user: session?.user,
+      isPending: false,
+    });
   });
-});
+}
