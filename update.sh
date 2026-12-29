@@ -1,46 +1,57 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Update a running Compose installation. Infrastructure changes are separate.
+set -euo pipefail
+cd "$(dirname "$0")"
 
-# Exit immediately if a command exits with a non-zero status.
-set -e
-
-echo "Updating to the latest version..."
-
-# Stash any local changes
-echo "Stashing local changes, if any..."
-git stash
-
-# Pull latest changes from git repository
-echo "Pulling latest code..."
-git pull
-
-# Stop running containers
-echo "Stopping current services..."
-docker compose down
-
-# Check if .env file exists
-if [ ! -f .env ]; then
-  echo "Error: .env file not found. Please run setup.sh first."
-  echo "Usage: ./setup.sh <domain_name>"
+if [[ ! -f .env ]]; then
+  echo "Missing .env. Use setup.sh for a new installation." >&2
   exit 1
 fi
 
-# Pull latest Docker images
-echo "Pulling latest Docker images..."
-docker compose pull
+if ! git diff --quiet HEAD --; then
+  echo "Commit or stash tracked changes before updating." >&2
+  exit 1
+fi
+git pull --ff-only
 
-# Rebuild and start containers
-echo "Rebuilding and starting updated services..."
+# Fail before touching containers if this revision has no published client yet.
+# Explicit CLIENT_IMAGE and legacy IMAGE_TAG values still take precedence.
+revision=$(git rev-parse HEAD)
+export SELFHOST_TAG="sha-$revision"
+docker compose config --quiet
 
-# Load environment variables
-source .env
+running_image() {
+  local container
+  container=$(docker compose ps -q "$1")
+  if [[ -z "$container" ]]; then
+    echo "Expected a running $1 container. Check docker compose ps." >&2
+    return 1
+  fi
+  docker inspect --format '{{.Image}}' "$container"
+}
 
-if [ "$USE_WEBSERVER" = "false" ]; then
-  # Start without the caddy service when using --no-webserver
-  docker compose up -d --force-recreate
-else
-  # Start all services including caddy
-  docker compose --profile with-webserver up -d --force-recreate
+previous_client=$(running_image client)
+previous_backend=$(running_image backend)
+docker compose pull backend client
+
+start_apps() {
+  docker compose up -d --no-deps --no-build --pull never --wait --wait-timeout 180 backend client
+}
+
+if start_apps; then
+  echo "Backend and client are healthy."
+  exit 0
 fi
 
-echo "Update complete. Services are running with the latest version."
-echo "You can monitor logs with: docker compose logs -f" 
+# Local image IDs survive a moved tag. Never pull during rollback.
+echo "Update failed. Restoring the previous application images." >&2
+export CLIENT_IMAGE="rybbit-rollback/client:$$"
+export BACKEND_IMAGE="rybbit-rollback/backend:$$"
+docker image tag "$previous_client" "$CLIENT_IMAGE"
+docker image tag "$previous_backend" "$BACKEND_IMAGE"
+if start_apps; then
+  echo "Previous images restored. Review .env and the Compose configuration before retrying." >&2
+else
+  echo "Rollback failed. Inspect docker compose ps and docker compose logs backend client." >&2
+fi
+exit 1
