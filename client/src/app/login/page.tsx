@@ -21,7 +21,7 @@ function LoginPage() {
   const searchParams = useSearchParams();
   const requestedReturn = searchParams.get("returnTo") ?? "";
   const returnTo = /^\/\d+\/[a-f0-9]{12}\?claim=1$/i.test(requestedReturn) ? requestedReturn : "/";
-  const { configs, isLoading: isLoadingConfigs } = useConfigs();
+  const { configs } = useConfigs();
   useSetPageTitle("Login");
   const t = useExtracted();
   const [email, setEmail] = useState("");
@@ -146,7 +146,7 @@ function LoginPage() {
               </div>
             </form>
 
-            {(!configs?.disableSignup || !isLoadingConfigs) && (
+            {configs?.disableSignup === false && (
               <div className="text-center text-sm">
                 {t("Don't have an account?")}{" "}
                 <Link
